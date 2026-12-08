@@ -1,0 +1,60 @@
+name: Scheduled Driver Check
+
+on:
+  schedule:
+    - cron: '0 2 * * *'        # UTC 02:00 = 北京时间 10:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: baseline-write
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-${{ runner.os }}
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Run check
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          WX_APPID: ${{ secrets.WX_APPID }}
+          WX_SECRET: ${{ secrets.WX_SECRET }}
+          WX_OPENID: ${{ secrets.WX_OPENID }}
+          WX_TEMPLATE_ID: ${{ secrets.WX_TEMPLATE_ID }}
+          ACK_URL: ${{ secrets.ACK_URL }}
+          ACK_SECRET: ${{ secrets.ACK_SECRET }}
+          NVIDIA_PSID: ${{ secrets.NVIDIA_PSID }}
+          NVIDIA_PFID: ${{ secrets.NVIDIA_PFID }}
+        run: python check.py schedule
+
+      - name: Commit baseline
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add baseline.json
+          if git diff --cached --quiet; then
+            echo "baseline 无变化，跳过提交"
+          else
+            git commit -m "chore: update baseline"
+            git pull --rebase --autostash
+            git push
+          fi
