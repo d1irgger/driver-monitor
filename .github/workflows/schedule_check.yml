@@ -2,7 +2,7 @@ name: Scheduled Driver Check
 
 on:
   schedule:
-    - cron: '0 2 * * *'        # UTC 02:00 = 北京时间 10:00
+     - cron: '50 8 * * *'       # UTC 08:50 = 北京时间 16:50（测试用）
   workflow_dispatch:
 
 permissions:
