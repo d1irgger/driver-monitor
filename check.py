@@ -251,7 +251,7 @@ def fetch_latest():
     return out, errs
 
 
-def send_wechat(content, tip, url=""):
+def send_wechat(content, tip, url="", first="硬件驱动监控"):
     if not all([WX_APPID, WX_SECRET, WX_OPENID, WX_TEMPLATE]):
         print("微信参数不全，跳过推送")
         return
@@ -264,8 +264,9 @@ def send_wechat(content, tip, url=""):
             print("取 access_token 失败:", tok)
             return
         payload = {"touser": WX_OPENID, "template_id": WX_TEMPLATE, "url": url,
-                   "data": {"content": {"value": content[:180], "color": "#d93025"},
-                            "tip":     {"value": tip[:180],    "color": "#07c160"}}}
+                   "data": {"first":   {"value": first[:60],     "color": "#d93025"},
+                            "content": {"value": content[:180], "color": "#d93025"},
+                            "tip":     {"value": tip[:180],     "color": "#07c160"}}}
         r = requests.post("https://api.weixin.qq.com/cgi-bin/message/template/send",
                           params={"access_token": at}, json=payload, timeout=15).json()
         print("推送结果:", r)
@@ -324,7 +325,8 @@ def main():
             baseline["debug"] = errs
             save(baseline)
         send_wechat("⚠️ 三个来源全部抓取失败，监控可能已失效。",
-                    "请打开仓库里的 baseline.json 看 debug 字段。", "")
+                    "请打开仓库里的 baseline.json 看 debug 字段。", "",
+                    first="⚠️ 抓取失败")
         return
 
     # 注意：这里只推消息，不改基线；基线要等你点卡片后由 update_baseline 更新
@@ -353,7 +355,8 @@ def main():
                                          quote(packed, safe=""))
         else:
             link = ""
-        send_wechat(detail, tip, link)
+        send_wechat(detail, tip, link,
+                    first="🚨 发现 %d 项驱动更新" % len(updates))
     else:
         print("无变化，不推送")
 
