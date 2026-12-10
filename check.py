@@ -4,7 +4,7 @@ from urllib.parse import quote
 import requests
 from playwright.sync_api import sync_playwright
 
-TARGET_START_DATE   = datetime.date(2026, 12, 10)
+TARGET_START_DATE   = datetime.date(2026, 12, 16)
 CHECK_INTERVAL_DAYS = 8
 BASELINE_FILE       = "baseline.json"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -292,10 +292,10 @@ def main():
         baseline = json.load(f)
     today = get_bj_today()
 
-    # 手动触发（Actions 上点 Run workflow）时跳过 8 天周期判断。
-    # GITHUB_EVENT_NAME 是 GitHub 自动注入的环境变量，不依赖 workflow 里传参。
+    # 手动触发（Actions 上点 Run workflow）时 workflow 里传 FORCE=1；
+    # 外部定时器（Cloudflare Cron）触发时传 auto=true → FORCE=0，走 8 天周期判断。
     event = os.environ.get("GITHUB_EVENT_NAME", "")
-    force = os.environ.get("FORCE") == "1" or event == "workflow_dispatch"
+    force = os.environ.get("FORCE") == "1"
     print("运行模式: %s | 事件: %s | 强制: %s" % (mode, event or "-", force))
 
     if mode == "schedule" and not force and not is_due(baseline, today):
