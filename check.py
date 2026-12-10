@@ -4,7 +4,7 @@ from urllib.parse import quote
 import requests
 from playwright.sync_api import sync_playwright
 
-TARGET_START_DATE   = datetime.date(2026, 12, 16)
+TARGET_START_DATE   = datetime.date(2026, 12, 10)
 CHECK_INTERVAL_DAYS = 8
 BASELINE_FILE       = "baseline.json"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
