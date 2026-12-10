@@ -2,8 +2,13 @@ name: Scheduled Driver Check
 
 on:
   schedule:
-    - cron: '30 9 * * *'       # UTC 09:30 = 北京时间 17:30
+    - cron: '0 3 * * *'        # UTC 03:00 = 北京时间 11:00
   workflow_dispatch:
+    inputs:
+      auto:
+        description: '由外部定时器触发（Cloudflare Cron）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,7 +40,7 @@ jobs:
 
       - name: Run check
         env:
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.auto != true && '1' || '0' }}
           WX_APPID: ${{ secrets.WX_APPID }}
           WX_SECRET: ${{ secrets.WX_SECRET }}
           WX_OPENID: ${{ secrets.WX_OPENID }}
